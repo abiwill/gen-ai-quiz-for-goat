@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Generative AI Leader - Practice Quiz</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #4285f4; --primary-dark: #1a73e8;
+    --success: #34a853; --danger: #ea4335; --warning: #fbbc04;
+    --bg: #f8f9fa; --card: #ffffff; --text: #202124;
+    --muted: #5f6368; --border: #dadce0; --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.1);
+  }
+  body { font-family: 'Google Sans', 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+
+  /* SETUP */
+  #setup-screen { max-width: 520px; margin: 60px auto; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 40px; text-align: center; }
+  #setup-screen h1 { font-size: 1.8rem; color: var(--primary); margin-bottom: 6px; }
+  #setup-screen .subtitle { color: var(--muted); margin-bottom: 30px; font-size: 0.95rem; }
+  .setup-field { text-align: left; margin-bottom: 20px; }
+  .setup-field label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
+  .setup-field input[type=number], .setup-field select { width: 100%; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem; transition: border-color 0.2s; }
+  .setup-field input:focus, .setup-field select:focus { outline: none; border-color: var(--primary); }
+  .setup-field .hint-text { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; background: var(--bg); border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; }
+  .toggle-row span { font-size: 0.9rem; font-weight: 500; }
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #ccc; border-radius: 26px; transition: .3s; }
+  .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; }
+  input:checked + .slider { background: var(--primary); }
+  input:checked + .slider:before { transform: translateX(20px); }
+
+  /* BUTTONS */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 28px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--primary); color: white; width: 100%; margin-top: 10px; }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(66,133,244,0.4); }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 2px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: #c62828; }
+  .btn-inline { width: auto; margin-top: 0; }
+
+  /* QUIZ */
+  #quiz-screen { max-width: 760px; margin: 0 auto; display: none; }
+  .quiz-header { display: flex; align-items: center; justify-content: space-between; background: var(--card); border-radius: var(--radius); padding: 16px 24px; box-shadow: var(--shadow); margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .q-counter { font-weight: 700; font-size: 1rem; color: var(--primary); }
+  .q-score { font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+  .timer-box { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 1.1rem; }
+  .timer-box.warning { color: var(--danger); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .progress-bar-wrap { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--primary); border-radius: 3px; transition: width 0.4s ease; }
+  .question-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; margin-bottom: 20px; }
+  .q-number { font-size: 0.85rem; color: var(--muted); font-weight: 600; margin-bottom: 10px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .q-text { font-size: 1.1rem; line-height: 1.65; margin-bottom: 28px; font-weight: 500; }
+  .options-grid { display: flex; flex-direction: column; gap: 12px; }
+  .option-btn { display: flex; align-items: flex-start; gap: 14px; padding: 14px 18px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); cursor: pointer; transition: all 0.2s; text-align: left; font-size: 0.97rem; line-height: 1.5; width: 100%; }
+  .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #e8f0fe; }
+  .opt-label { min-width: 28px; height: 28px; border-radius: 50%; background: var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; margin-top: 1px; }
+  .opt-text { flex: 1; }
+  .option-btn.correct { border-color: var(--success) !important; background: #e6f4ea !important; }
+  .option-btn.correct .opt-label { background: var(--success); color: white; }
+  .option-btn.wrong { border-color: var(--danger) !important; background: #fce8e6 !important; }
+  .option-btn.wrong .opt-label { background: var(--danger); color: white; }
+  .option-btn:disabled { cursor: default; }
+  .hint-panel { background: #fffde7; border: 1px solid #f9a825; border-radius: 10px; padding: 16px 20px; margin-top: 16px; font-size: 0.93rem; line-height: 1.65; color: #4a3c00; display: none; }
+  .hint-panel.show { display: block; }
+  .hint-panel strong { display: block; margin-bottom: 6px; color: #e65100; }
+  .q-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+  .q-actions-left { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  /* RESULT */
+  #result-screen { max-width: 800px; margin: 0 auto; display: none; }
+  .result-hero { background: linear-gradient(135deg, var(--primary) 0%, #a142f4 100%); color: white; border-radius: var(--radius); padding: 40px; text-align: center; margin-bottom: 24px; box-shadow: var(--shadow); }
+  .result-hero h2 { font-size: 2rem; margin-bottom: 8px; }
+  .score-big { font-size: 4rem; font-weight: 800; line-height: 1; margin-bottom: 8px; }
+  .score-pct { font-size: 1.1rem; opacity: 0.9; }
+  .result-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); padding: 20px; text-align: center; box-shadow: var(--shadow); }
+  .stat-card .stat-num { font-size: 2rem; font-weight: 800; }
+  .stat-card .stat-label { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+  .stat-card.correct .stat-num { color: var(--success); }
+  .stat-card.wrong .stat-num { color: var(--danger); }
+  .stat-card.skipped .stat-num { color: var(--warning); }
+  .stat-card.time .stat-num { color: var(--primary); font-size: 1.6rem; }
+  .review-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .review-header h3 { font-size: 1.2rem; }
+  .review-item { background: var(--card); border-radius: var(--radius); margin-bottom: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .review-item-header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; cursor: pointer; user-select: none; }
+  .review-item-header:hover { background: var(--bg); }
+  .review-badge { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; font-weight: 700; }
+  .review-badge.correct { background: #e6f4ea; color: var(--success); }
+  .review-badge.wrong { background: #fce8e6; color: var(--danger); }
+  .review-badge.skipped { background: #fff3e0; color: var(--warning); }
+  .review-q-num { font-size: 0.78rem; font-weight: 700; color: var(--muted); min-width: 28px; }
+  .review-q-text { flex: 1; font-size: 0.95rem; line-height: 1.4; }
+  .review-chevron { font-size: 0.8rem; color: var(--muted); transition: transform 0.2s; flex-shrink: 0; }
+  .review-item.expanded .review-chevron { transform: rotate(180deg); }
+  .review-item-body { padding: 0 20px 20px; display: none; }
+  .review-item.expanded .review-item-body { display: block; }
+  .review-opts { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .review-opt { padding: 10px 14px; border-radius: 8px; border: 2px solid var(--border); display: flex; gap: 10px; font-size: 0.92rem; align-items: flex-start; }
+  .review-opt .rl { font-weight: 700; min-width: 22px; flex-shrink: 0; }
+  .review-opt.correct { border-color: var(--success); background: #e6f4ea; }
+  .review-opt.wrong { border-color: var(--danger); background: #fce8e6; }
+  .review-explanation { background: #fffde7; border: 1px solid #f9a825; border-radius: 8px; padding: 14px 16px; font-size: 0.9rem; line-height: 1.65; color: #4a3c00; margin-top: 10px; }
+  .review-explanation strong { color: #e65100; }
+  .result-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 30px; }
+  .filter-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn { padding: 6px 14px; border-radius: 20px; border: 2px solid var(--border); background: white; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+  .filter-btn.active.f-correct { background: var(--success); border-color: var(--success); }
+  .filter-btn.active.f-wrong { background: var(--danger); border-color: var(--danger); }
+  .filter-btn.active.f-skipped { background: var(--warning); border-color: var(--warning); color: #333; }
+
+  /* TIMEOUT OVERLAY */
+  #timeout-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+  #timeout-overlay.show { display: flex; }
+  .timeout-box { background: white; border-radius: var(--radius); padding: 36px 40px; text-align: center; max-width: 380px; width: 90%; }
+  .timeout-box h2 { font-size: 1.5rem; margin-bottom: 10px; }
+  .timeout-box p { color: var(--muted); margin-bottom: 24px; }
+
+  @media(max-width:600px) {
+    #setup-screen { margin: 20px auto; padding: 24px; }
+    .quiz-header { flex-direction: column; align-items: flex-start; }
+    .q-actions { flex-direction: column; }
+    .q-actions-left { flex-direction: column; }
+    .btn-inline { width: 100%; }
+    .score-big { font-size: 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <h1>&#127775; Gen AI Leader Quiz</h1>
+  <p class="subtitle">Google Generative AI Leader &mdash; Certification Practice</p>
+
+  <div class="setup-field">
+    <label for="num-questions">Number of Questions</label>
+    <input type="number" id="num-questions" min="1" max="42" value="42">
+    <p class="hint-text">42 questions available in total</p>
+  </div>
+
+  <div class="setup-field">
+    <label for="timer-mode">Timer Mode</label>
+    <select id="timer-mode" onchange="onTimerModeChange()">
+      <option value="total">Total time for all questions</option>
+      <option value="per">Time per question</option>
+      <option value="none">No timer</option>
+    </select>
+  </div>
+
+  <div class="setup-field" id="timer-value-field">
+    <label id="timer-label" for="timer-value">Total Time (minutes)</label>
+    <input type="number" id="timer-value" min="1" max="300" value="45">
+    <p class="hint-text" id="timer-hint">Recommended: ~1 min per question</p>
+  </div>
+
+  <div class="toggle-row">
+    <span>&#127922; Shuffle Questions</span>
+    <label class="switch"><input type="checkbox" id="toggle-shuffle-q" checked><span class="slider"></span></label>
+  </div>
+  <div class="toggle-row">
+    <span>&#128260; Shuffle Answer Options</span>
+    <label class="switch"><input type="checkbox" id="toggle-shuffle-opts" checked><span class="slider"></span></label>
+  </div>
+  <div class="toggle-row">
+    <span>&#128161; Show Hints / Explanations</span>
+    <label class="switch"><input type="checkbox" id="toggle-hints" checked><span class="slider"></span></label>
+  </div>
+  <div class="toggle-row">
+    <span>&#9654;&#65038; Auto-advance after Answering</span>
+    <label class="switch"><input type="checkbox" id="toggle-auto-advance"><span class="slider"></span></label>
+  </div>
+
+  <button class="btn btn-primary" onclick="startQuiz()">&#9654;&nbsp;&nbsp;Start Quiz</button>
+</div>
+
+<!-- QUIZ SCREEN -->
+<div id="quiz-screen">
+  <div class="quiz-header">
+    <div class="q-counter" id="q-counter">Question 1 / 42</div>
+    <div class="timer-box" id="timer-box"><span>&#9201;</span><span id="timer-display">--:--</span></div>
+    <div class="q-score" id="q-score">Score: 0 / 0</div>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+  </div>
+
+  <div class="question-card">
+    <div class="q-number" id="q-number-label">Question 1 of 42</div>
+    <div class="q-text" id="q-text"></div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="hint-panel" id="hint-panel">
+      <strong>&#128161; Explanation</strong>
+      <span id="hint-text"></span>
+    </div>
+  </div>
+
+  <div class="q-actions">
+    <div class="q-actions-left">
+      <button class="btn btn-secondary btn-inline" id="hint-toggle-btn" onclick="toggleHint()">&#128161; Show Hint</button>
+      <button class="btn btn-secondary btn-inline" onclick="skipQuestion()">&#8614; Skip</button>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-danger btn-inline" style="font-size:0.85rem;padding:10px 16px;" onclick="confirmEndQuiz()">&#9632; End Quiz</button>
+      <button class="btn btn-primary btn-inline" id="next-btn" onclick="nextQuestion()" style="display:none;">Next &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- TIMEOUT OVERLAY -->
+<div id="timeout-overlay">
+  <div class="timeout-box">
+    <div style="font-size:3rem;margin-bottom:12px;">&#9203;</div>
+    <h2>Time's Up!</h2>
+    <p>Your quiz time has expired. Let's see your results!</p>
+    <button class="btn btn-primary btn-inline" style="width:100%;" onclick="finishQuiz()">See Results</button>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen">
+  <div class="result-hero">
+    <h2>&#127881; Quiz Complete!</h2>
+    <div class="score-big" id="result-score-big">0 / 0</div>
+    <div class="score-pct" id="result-pct">0% Correct</div>
+  </div>
+
+  <div class="result-stats">
+    <div class="stat-card correct"><div class="stat-num" id="stat-correct">0</div><div class="stat-label">&#10003; Correct</div></div>
+    <div class="stat-card wrong"><div class="stat-num" id="stat-wrong">0</div><div class="stat-label">&#10007; Wrong</div></div>
+    <div class="stat-card skipped"><div class="stat-num" id="stat-skipped">0</div><div class="stat-label">&#8614; Skipped</div></div>
+    <div class="stat-card time"><div class="stat-num" id="stat-time">0:00</div><div class="stat-label">&#9201; Time Taken</div></div>
+  </div>
+
+  <div class="result-actions">
+    <button class="btn btn-primary btn-inline" onclick="restartQuiz()">&#8635; Retake (Same Settings)</button>
+    <button class="btn btn-secondary btn-inline" onclick="goSetup()">&#9881; New Settings</button>
+  </div>
+
+  <div class="review-header">
+    <h3>&#128221; Question Review</h3>
+    <div class="filter-btns">
+      <button class="filter-btn active" onclick="setFilter(this,'all')">All</button>
+      <button class="filter-btn f-correct" onclick="setFilter(this,'correct')">&#10003; Correct</button>
+      <button class="filter-btn f-wrong" onclick="setFilter(this,'wrong')">&#10007; Wrong</button>
+      <button class="filter-btn f-skipped" onclick="setFilter(this,'skipped')">&#8614; Skipped</button>
+    </div>
+  </div>
+
+  <div id="review-list"></div>
+</div>
+
+<script>
+const RAW_DATA = [{"id": 1, "question": "What is the definition of generative AI?", "options": {"A": "A type of predictive model that estimates a relationship by fitting a line to the observed data.", "B": "A type of artificial intelligence that can create new content and ideas, including text, images, music, and code.", "C": "A type of machine learning algorithm inspired by the human brain that is made up of interconnected nodes.", "D": "A type of artificial intelligence that enables a system to autonomously learn and improve using neural networks and deep learning."}, "answer": "B", "explanation": "B is correct because generative AI fundamentally involves the capability to produce original content, distinguishing it from other AI types that primarily analyze or classify existing data. Generative AI utilizes algorithms to create new and diverse outputs, including text, images, music, and code. Its primary feature is the ability to learn patterns from existing data and use them to generate novel results, which is pivotal in creative fields and applications. Techniques such as Generative Adversarial Networks (GANs) and transformer architectures are central to these capabilities, enabling the production of human-like text or detailed images, thus truly embodying the \"generative\" aspect of its function. In contrast, Option A is incorrect as it refers to predictive modeling, which focuses solely on estimating relationships without content generation. Predictive models primarily analyze and interpret existing data to forecast outcomes, rather than creating new data instances. Option C misconstrues generative AI by describing it as a type of neural network. While generative AI often employs neural networks, not all generative processes rely on this architecture; thus, it does not encapsulate the full definition of generative AI systems. Option D, while highlighting autonomous learning capabilities, fails to address the generative aspect. It emphasizes learning and improvement rather than the creative processes whereby new content is generated, which is central to the definition of generative AI. For further reading, consider the following references: https://www.ibm.com/cloud/learn/generative-ai https://www.microsoft.com/en-us/research/project/generative-ai/ https://www.oreilly.com/library/view/generative-ai/9781098105252/"}, {"id": 2, "question": "A company wants to use an AI agent to automate some tasks. They want everyone to understand the different\nfunctions of an AI agent. What is the function of an AI agent in the context of gen AI?", "options": {"A": "To provide the computational resources needed to train and run gen AI models.", "B": "To store and manage large datasets used for training and running gen AI models.", "C": "To provide a user-friendly interface for interacting with gen AI models.", "D": "To analyze situations, use multiple tools, and make informed decisions without requiring constant human input."}, "answer": "D", "explanation": "D is correct because it encapsulates the core functionality of an AI agent in generative AI, which is to autonomously analyze contexts and leverage tools for decision-making without needing continuous human intervention. Reasoning for D:AI agents function as autonomous decision-makers, processing varying inputs to evaluate situations and then employing learned strategies to arrive at conclusions. This self-sufficiency is vital in automation, allowing businesses to scale operations, optimize productivity, and reduce operational latency. Generative AI, specifically, benefits from this capacity as it enhances creativity and problem-solving by synthesizing new ideas or solutions based on pre-existing data and learned patterns. Evaluation of Other Options: A. To provide the computational resources needed to train and run gen AI models. This option describes the infrastructure necessary for AI operations but does not define the agent's role in decision-making or automation. Computational resources are a prerequisite rather than a defining function of an AI agent. B. To store and manage large datasets used for training and running gen AI models. Similar to option A, this focuses on data management rather than the agent's interactive or decision-making capabilities. While data management is crucial for training AI, it does not encapsulate the essence of what an AI agent does autonomously. C. To provide a user-friendly interface for interacting with gen AI models. While a user-friendly interface is important for human-AI interaction, it misrepresents the AI agent's primary ability to operate independently and make informed decisions. Such interfaces are supportive tools rather than core functions of an agent. In summary, D accurately defines the multifunctional role of an AI agent in generative AI by emphasizing its autonomy and decision-making capabilities, which are crucial for effective task automation. References: https://www.ijcai.org/Proceedings/2021/0422.pdf https://www.sciencedirect.com/science/article/pii/S2352864823006754 https://dl.acm.org/doi/10.1145/3488585.3488587"}, {"id": 3, "question": "What is the definition of an AI agent?", "options": {"A": "An application that learns how to achieve a goal based on inputs and tools available to it.", "B": "A human expert who oversees and manages the operation of a gen AI application.", "C": "A type of user interface that allows users to interact with a gen AI application.", "D": "A static component of a gen AI application that provides information to the user."}, "answer": "A", "explanation": "The correct answer is A, as it encapsulates the essence of an AI agent as an application designed to learn and achieve specific goals through available resources. AI agents operate within frameworks that highlight their ability to learn from interactions and adapt to varying contexts. This aligns with foundational principles in artificial intelligence, where systems are structured to evaluate input data continuously, refine their algorithms, and optimize their performance towards a defined objective. The definition inherently involves cognition-like capabilities, enabling agents to self-improve based on feedback loops, a principle evident in reinforcement learning. Critique of Other Options: B. A human expert who oversees and manages the operation of a gen AI application. This option mischaracterizes AI agents by attributing the role of agents to humans, thereby neglecting the autonomous operational capacity that defines AI entities. Human oversight is indeed valuable but does not alter the fundamental nature of an AI agent as an autonomous learner. C. A type of user interface that allows users to interact with a gen AI application. This description conflates user interface design with AI functionalities. While user interfaces facilitate interaction, they do not encompass the learning and goal-directed behaviors characteristic of AI agents, which operate beyond simple user interactions. D. A static component of a gen AI application that provides information to the user. This option fundamentally contradicts the dynamic nature of AI agents. By describing them as static components, it overlooks their ability to evolve their functionalities and adapt based on new information and experiences, which is essential for goal attainment. References: https://www.aaai.org/ojs/index.php/aimagazine/article/view/2752 https://medium.com/@atiik.k/what-is-an-ai-agent-29b5bcf1eaad https://www.sciencedirect.com/science/article/pii/S1568494623000364"}, {"id": 4, "question": "A company is developing an AI character for a video game. The AI character needs to learn how to navigate a\ncomplex environment and make decisions to achieve certain objectives within the game. When the AI takes actions\nthat lead to positive outcomes like finding a reward or overcoming an obstacle, it receives a positive score. When it\ntakes actions that lead to negative outcomes, like hitting a wall or losing progress, it receives a negative score.\nThrough this process of trial and error, the AI gradually improves the character\u2019s ability to play the game\neffectively. What machine learning should the company use?", "options": {"A": "Unsupervised learning", "B": "Reinforcement learning", "C": "Supervised learning", "D": "Deep learning"}, "answer": "B", "explanation": "B is correct because reinforcement learning (RL) is specifically designed for environments where agents learn from the consequences of their actions to maximize cumulative rewards. Reinforcement learning operates on the principles of trial and error, allowing AI agents to explore complex environments and make decisions based on received feedback (rewards or penalties). In this scenario, the AI character's ability to navigate and make decisions corresponds directly with RL paradigms, where the agent (AI character) learns a policy to maximize its score (reward) through iterative interaction with its environment. The positive and negative scores received during gameplay serve as the feedback mechanism necessary for RL algorithms to refine their strategies over time, promoting efficient learning to achieve specific objectives. Evaluation of Other Options: A. Unsupervised learning: This approach focuses on discovering patterns or structures in data without explicit labels. It does not utilize a feedback mechanism based on rewards or penalties, making it unsuitable for scenarios requiring decision-making and learning from interactions. C. Supervised learning: In supervised learning, algorithms learn from labeled datasets, requiring predefined input-output mappings. This method lacks the dynamic interaction with an environment, which is essential for developing adaptive strategies in gameplay, rendering it ineffective for real-time decision-making. D. Deep learning: While deep learning can be employed in RL contexts (specifically deep reinforcement learning), it is not an independent learning paradigm. Alone, it does not provide a framework for reward-based learning or trial-and-error experimentation characteristic of RL. For reinforcement learning applications: 1. https://www.oreilly.com/library/view/reinforcement-learning/9781680991859/ 2. https://www.tensorflow.org/tutorials/reinforcement_learning/actor_critic 3. https://www.ibm.com/cloud/learn/reinforcement-learning"}, {"id": 5, "question": "A research team has collected a large dataset of sensor readings from various industrial machines. This dataset\nincludes measurements like temperature, pressure vibration levels and electrical current recorded at regular\nintervals. The team has not yet assigned any labels or categories to these readings and wants to identify potential\nanomalies, malfunctions or natural groupings of machine behavior based on the sensor data alone. What type of\nmachine learning should they use?", "options": {"A": "Deep learning", "B": "Reinforcement learning", "C": "Supervised learning", "D": "Unsupervised learning"}, "answer": "D", "explanation": "D is correct because unsupervised learning effectively identifies patterns or anomalies in unlabeled datasets. Unsupervised learning algorithms, such as clustering and dimensionality reduction, can analyze the inherent structure of the sensor readings without prior knowledge of labels. This is crucial in scenarios like the one described, where the dataset lacks predefined categories. Techniques like k-means clustering or principal component analysis can reveal natural groupings or outliers, helping the research team assess machine behavior and detect potential failures. In contrast, option A (Deep learning) is not suitable as it typically requires large amounts of labeled data for supervised tasks, and while it can work with unlabeled data, its complexity is unnecessary for initial anomaly detection in this scenario. B (Reinforcement learning) focuses on learning optimal actions based on reward feedback from an environment, which is irrelevant when the problem concerns data without actionable feedback or labels. Lastly, C (Supervised learning) necessitates a labeled dataset, making it infeasible for this context, where the team has yet to categorize the data. In summary, unsupervised learning is the most appropriate method for discovering patterns and anomalies within the given unlabeled sensor dataset. References: https://www.sas.com/en_us/insights/analytics/machine-learning.html https://towardsdatascience.com/a-beginners-guide-to-unsupervised-learning-29b0df3c6226 https://www.analyticsvidhya.com/blog/2021/06/unsupervised-learning-an-overview/"}, {"id": 6, "question": "A highly regulated financial institution wants to use Gemini as the core decision engine for a loan approval system\nthat will deterministically approve or reject loan applications based on a strict set of predefined criteria. Why is\nthis an inappropriate use case for Gemini?", "options": {"A": "Gemini deployment for this scenario would be too expensive and complex.", "B": "Gemini\u2019s designed for flexible content generation and inference, not rigid rule-based decisions.", "C": "Gemini is not equipped to handle structured numerical data for financial assessments.", "D": "Gemini cannot integrate with required financial databases."}, "answer": "B", "explanation": "B. Gemini\u2019s designed for flexible content generation and inference, not rigid rule-based decisions. Google Gemini (like other large language models) is built for probabilistic reasoning, flexible inference, and generative tasks (e.g., natural language understanding, summarization, code assistance)."}, {"id": 7, "question": "What is an example of unsupervised machine learning?", "options": {"A": "Predicting subscription renewal based on past renewal status data.", "B": "Training a system to recognize product images using labeled categories.", "C": "Analyzing customer purchase patterns to identify natural groupings.", "D": "Forecasting sales figures using historical sales and marketing spend."}, "answer": "C", "explanation": "C. Analyzing customer purchase patterns to identify natural groupings. Unsupervised machine learning is used when the data does not have predefined labels or outcomes. The system tries to find hidden patterns or structures within the data."}, {"id": 8, "question": "A user asks a generative AI model about the scientific accuracy of a popular science fiction movie. The model\nconfidently states that humans can indeed travel faster than light, referencing specific but entirely fictional\ntheories and providing made-up explanations of how this is achieved according to the movie's \"established\nscience.\" The model presents this information as factual, without indicating that it originates from a fictional work.\nWhat type of model limitation is this?", "options": {"A": "Bias", "B": "Hallucination", "C": "Knowledge cutoff", "D": "Data dependency"}, "answer": "B", "explanation": "Here's a detailed justification for why the answer is B (Hallucination): The scenario describes a situation where a generative AI model is confidently presenting information as factual when it is, in reality, fabricated or nonexistent. This misrepresentation of fictional concepts as truth is a hallmark of \"hallucination\" in AI. Hallucination refers to the model generating outputs that are nonsensical, factually incorrect, or inconsistent with the input data, despite appearing coherent and plausible. Let's break down why the other options are less suitable: A. Bias: Bias refers to systematic errors in the model's output stemming from biased training data or flawed model design. While bias can lead to inaccurate outputs, it usually manifests as a preference for certain demographics, opinions, or viewpoints, not the outright creation of fictional scientific theories. In this case, the model isn't expressing preference, it is \"making up\" details. C. Knowledge cutoff: Knowledge cutoff refers to the model's inability to provide information on events or developments that occurred after its last training update. It doesn't explain why the model would invent fictional science to answer a question. D. Data dependency: Data dependency refers to the model's reliance on the data it was trained on. While limited or poor data can lead to hallucinations, data dependency alone doesn't fully encapsulate the act of confidently asserting falsehoods as facts. In the given scenario, the AI model is not simply lacking knowledge or exhibiting a bias. It's actively creating fictitious scientific theories and explanations related to faster-than-light travel, claiming they originate from the movie's established science when they do not. This fabrication aligns directly with the definition of hallucination. Generative AI models are known to sometimes generate plausible-sounding but untrue statements. In a cloud computing context, improving the training dataset and model architecture can help to mitigate hallucinations, but they are often inherent in the nature of the models. Authoritative Links: Hallucination in Large Language Models: An Empirical Study: https://arxiv.org/abs/2111.09883 Addressing \"Hallucinations\" in AI: Opportunities and Challenges: https://hai.stanford.edu/news/addressing- hallucinations-ai-opportunities-and-challenges"}, {"id": 9, "question": "What does a diffusion model do?", "options": {"A": "Generates high-quality content by refining noise into structured data.", "B": "Facilitates the storage and management of structured data.", "C": "Analyzes data and predicts future trends and patterns.", "D": "Optimizes business processes and resource allocation."}, "answer": "A", "explanation": ""}, {"id": 10, "question": "An organization is collecting data to train a generative AI model for customer service. They want to ensure security\nthroughout the ML lifecycle. What is a critical consideration at this stage?", "options": {"A": "Applying the latest software patches to the AI model on a regular basis.", "B": "Monitoring the AI model\u2019s performance for unexpected outputs and potential errors.", "C": "Establishing ethical guidelines for AI model responses to ensure fairness and avoid harm.", "D": "Implementing access controls and protecting sensitive information within the training data."}, "answer": "D", "explanation": ""}, {"id": 11, "question": "A company trains a generative AI model designed to classify customer feedback as positive, negative, or neutral.\nHowever, the training dataset disproportionately includes feedback from a specific demographic and uses\noutdated language norms that don\u2019t reflect current customer communication styles. When the model is deployed,\nit shows a strong bias in its sentiment analysis for new customer feedback, misclassifying reviews from\nunderrepresented demographics and struggling to understand current slang or phrasing. What type of model\nlimitation is this?", "options": {"A": "Edge case", "B": "Data dependency", "C": "Hallucination", "D": "Overfitting"}, "answer": "B", "explanation": ""}, {"id": 12, "question": "A company wants to build a model to classify customer reviews as positive, negative, or neutral. They have\ncollected a dataset of thousands of customer reviews, and each review has been manually tagged with the\ncorresponding sentiment: positive, negative, or neutral. What machine learning should the company use?", "options": {"A": "Reinforcement learning", "B": "Deep learning", "C": "Unsupervised learning", "D": "Supervised learning"}, "answer": "D", "explanation": ""}, {"id": 13, "question": "An order fulfillment team has an agent that automatically processes orders, updates inventory, sends shipping\nnotifications, and handles returns. What type of agent is this?", "options": {"A": "A conversational agent", "B": "A customer service agent", "C": "An employee productivity agent", "D": "A workflow agent"}, "answer": "D", "explanation": ""}, {"id": 14, "question": "A company is developing a generative AI application to analyze customer feedback collected through online\nsurveys. Stakeholders are concerned about potential privacy risks associated with this data, as the feedback\ncontains personally identifiable information. They need to mitigate these risks before using the data to train the AI\nmodel. What action should the company prioritize?", "options": {"A": "Focusing on collecting only quantitative feedback data in future surveys.", "B": "Implementing strong access controls to limit which teams can view the raw survey data.", "C": "Ensuring that the AI model is trained on a large and diverse dataset.", "D": "Applying data anonymization techniques to remove or obscure sensitive data"}, "answer": "D", "explanation": ""}, {"id": 15, "question": "A company collects customer feedback through open-ended survey questions where customers can write detailed\nresponses in their own words, such as \u201cThe product was easy to use, and the customer support was excellent, but\nthe delivery took longer than expected.\u201d What type of data is this?", "options": {"A": "Quantitative data", "B": "Structured data", "C": "Labeled data", "D": "Unstructured data"}, "answer": "D", "explanation": ""}, {"id": 16, "question": "What are core hardware components of the infrastructure layer in the generative AI landscape?", "options": {"A": "User interfaces", "B": "TPUs and GPUs", "C": "Tools and services for building AI models", "D": "Pre-trained models"}, "answer": "B", "explanation": ""}, {"id": 17, "question": "A company has a machine learning project that involves diverse data types like streaming data and structured\ndatabases. How does Google Cloud support data gathering for this project?", "options": {"A": "Google Cloud\u2019s strengths are in the data analysis tools such as BigQuery.", "B": "The Gemini app is the primary Google Cloud tool for directly collecting data.", "C": "Google Cloud relies on Vertex AI to connect to external data.", "D": "Google Cloud provides tools such as Pub/Sub, Cloud Storage, and Cloud SQL."}, "answer": "D", "explanation": "D is correct because Google Cloud provides an integrated suite of tools\u2014specifically Pub/Sub, Cloud Storage, and Cloud SQL\u2014that effectively handle diverse data types required for comprehensive machine learning projects. Google Cloud's Pub/Sub acts as a messaging service that facilitates the ingestion of streaming data in real- time, which is essential for dynamic data processing. Cloud Storage enables organizations to store vast amounts of unstructured data securely, ensuring scalability and accessibility for machine learning models. Cloud SQL provides a relational database solution, supporting structured data storage and SQL queries, ideal for integrating various data types within a cohesive dataset for analysis and training. Evaluation of Other Options: A. While BigQuery is a powerful data analysis tool, it is primarily focused on data querying and analysis rather than data gathering. It excels in handling large datasets with SQL-like queries, but it does not encompass the various required components for initial data ingestion. B. The Gemini app is not a recognized tool within Google Cloud for data collection; this option misrepresents the available offerings and does not align with known functionalities for data gathering. C. Vertex AI is indeed a robust platform for model deployment and management, but it does not specialize in direct data connection or gathering. Its role is more aligned with machine learning lifecycle management rather than initial data flow. Reference: https://cloud.google.com/pubsub\" target=\"_blank\">https://cloud.google.com/pubsub https://cloud.google.com/storage\" target=\"_blank\">https://cloud.google.com/storage https://cloud.google.com/sql \" target=\"_blank\">https://cloud.google.com/sql"}, {"id": 18, "question": "The office of the CISO wants to use generative AI (gen AI) to help automate tasks like summarizing case\ninformation, researching threats, and taking actions like creating detection rules. What agent should they use?", "options": {"A": "Data agent", "B": "Security agent", "C": "Customer service agent", "D": "Code agent"}, "answer": "B", "explanation": "B. Security agent . A Security agent is a generative AI agent specifically designed for cybersecurity use cases such as: Summarizing case or incident information Researching threat intelligence Assisting with detection and response Creating detection rules and playbooks"}, {"id": 19, "question": "A financial services company receives a high volume of loan applications daily submitted as scanned documents\nand PDFs with varying layouts. The manual process of extracting key information is time-consuming and prone to\nerrors. This causes delays in loan processing and impacts customer satisfaction. The company wants to automate\nthe extraction of this critical data to improve efficiency and accuracy. Which Google Cloud tool should they use?", "options": {"A": "Document AI API", "B": "Natural Language API", "C": "Vision AI", "D": "Dataflow"}, "answer": "A", "explanation": "A. Document AI API is the most suitable choice for automating the extraction of critical data from loan applications. The Document AI API specifically targets the challenges of parsing and extracting data from scanned documents and PDFs. Utilizing machine learning models optimized for document understanding, it enhances both accuracy and efficiency in extracting structured information, thereby significantly improving processing speed and reducing operational errors. Furthermore, its customizable capabilities allow for adaptation to various document layouts, which is essential given the varying formats of loan applications. Critical Evaluation of Options: 1. B. Natural Language API: While this API excels in understanding and processing natural language, it is not designed for direct extraction from documents. Its capabilities center around text analysis, sentiment detection, and entity recognition rather than document layout comprehension and extraction of structured data from scanned formats. 2. C. Vision AI: This tool is focused primarily on image analysis, including object recognition and text recognition through OCR (Optical Character Recognition). Although it can extract text, it lacks the specialized processing capabilities required for understanding complex document structures that include varying layouts, making it less effective for loan application processing compared to Document AI. 3. D. Dataflow: While this tool is excellent for data processing and transformation, it is not geared towards document analysis, leaving it inadequate for the specific task of extracting data from PDFs and scanned documents, where layout variation is critical. In conclusion, the unique capabilities of the Document AI API align directly with the company\u2019s goal of automating data extraction from complex document formats, ensuring improvements in both accuracy and efficiency. References: 1. https://cloud.google.com/document-ai/docs 2. https://cloud.google.com/natural-language/docs 3. https://cloud.google.com/vision/docs"}, {"id": 20, "question": "A security team needs a centralized platform to gain a comprehensive overview of their organization\u2019s security\nhealth across their entire Google Cloud environment, including potential threats to their generative AI\ndeployments. Which Google Cloud security offering is specifically for this purpose?", "options": {"A": "Identity and Access Management", "B": "Workload monitoring tools", "C": "Security Command Center", "D": "Secure-Py-design infrastructure"}, "answer": "C", "explanation": "Security Command Center is Google Cloud\u2019s centralized security management platform that:Gives a complete view of your security postureDetects vulnerabilities, misconfigurations, and threatsMonitors generative AI deployments and other cloud resourcesHelps teams prioritize and respond to risks across the entire environmentOther options are incorrect as :-Other options:Identity and Access Management: Manages user permissions, not overall security health.Workload monitoring tools: Focus on performance, not security insights.Secure-Py-design infrastructure: Not a recognized Google Cloud offering."}, {"id": 21, "question": "An organization with a team of live customer service agents wants to improve agent efficiency and customer\nsatisfaction during support interactions. They are looking for a tool that can provide real-time guidance to agents,\nsuggest helpful information, and streamline the support process without fully automating customer conversations.\nWhich component of Google\u2019s Customer Engagement Suite should they use?", "options": {"A": "Google Cloud Contact Center as a Service", "B": "Conversational Insights", "C": "Agent Assist", "D": "Conversational Agents"}, "answer": "C", "explanation": "Agent Assist is designed to support live customer service agents by:- Providing real-time guidance during conversations, suggesting relevant information and responses, helping agents work faster and more accurately without replacing themThe other options are incorrect as:- Google Cloud Contact Center as a Service (CCaaS) -Provides a complete cloud-based contact center solution, including voice, chat, and AI tools to manage customer interactions.Conversational Insights - Analyzes customer conversations to uncover trends, sentiment, and areas for improvement in service quality.Agent Assist -Supports live agents during calls or chats by offering real-time suggestions, relevant information, and guidance to improve efficiency.Conversational Agents -Automated virtual agents (chatbots or voicebots) that handle customer interactions without human involvement."}, {"id": 22, "question": "A software developer needs a highly efficient, open-source large language model that can be fine-tuned on a local\nmachine for rapid prototyping of a chatbot application. They require a model that offers strong performance in\nnatural language understanding and generation, while being lightweight enough to run on limited hardware. Which\nGoogle-developed family of models should they use?", "options": {"A": "Gemma", "B": "Imagen", "C": "Gemini", "D": "Veo"}, "answer": "A", "explanation": "A. Gemma Gemma Google\u2019s family of open-source, lightweight LLMs designed for developers. Optimized for running locally on limited hardware (like laptops or single GPUs). Supports fine-tuning and rapid prototyping, making it ideal for building custom chatbots. Strong at natural language understanding and generation, but much smaller and more efficient than Gemini. Why not the others? B. Imagen \u2192 Google\u2019s text-to-image diffusion model, not an LLM. C. Gemini \u2192 Google\u2019s flagship frontier multimodal model (very powerful but closed-source, heavyweight, and not for lightweight local prototyping). D. Veo \u2192 Google\u2019s text-to-video generation model, not for NLP."}, {"id": 23, "question": "A pharmaceutical company\u2019s research and development department spends significant time manually reviewing\nnew scientific papers to identify potential drug targets. They need a solution that can answer questions about\nthese documents and provide summarized insights to researchers without requiring extensive coding expertise.\nWhat should the organization do?", "options": {"A": "Use Vertex AI Agent Builder to create a custom AI agent.", "B": "Use Vertex AI Search to index the papers and enable keyword-based searches.", "C": "Use Gemini for Google Workspace to facilitate collaborative document review.", "D": "Use Vertex AI AutoML to train a model that classifies papers into predefined research areas."}, "answer": "A", "explanation": "A. Use Vertex AI Agent Builder to create a custom AI agent. Lets you build custom conversational agents without extensive coding. Can connect to a document corpus (papers, PDFs, databases). Supports Q&A and summarization, powered by generative AI. Fits the requirement perfectly."}, {"id": 24, "question": "A company wants to create an AI-powered educational solution that provides personalized learning experiences\nfor students. This platform will assess a student\u2019s knowledge, recommend relevant learning materials and\ngenerate personalized exercises. The application would provide the structure for lessons and track progress. What\ntype of AI solution should they use?", "options": {"A": "A learning management system (LMS)", "B": "A customized learning agent", "C": "An AI-powered recommendation system for learning resources", "D": "A large language model fine-tuned on educational content"}, "answer": "B", "explanation": "A customized learning agent built using Google Cloud\u2019s generative AI tools can:Assess student knowledge through interactive Q&ARecommend personalized learning materialsGenerate tailored exercises and track progressProvide a structured and adaptive learning experience."}, {"id": 25, "question": "A company\u2019s development team is eager to start building generative AI solutions with Google Cloud, but has\nlimited experience in AI development. They need to launch their gen AI solution quickly. What Google Cloud\nbenefit would help the company achieve their goal?", "options": {"A": "Google Cloud\u2019s pre-trained models and low- and no-code AI tools and services.", "B": "Google Cloud\u2019s focus on continuous improvement provides access to the latest AI tools, features, and best practices.", "C": "Google Cloud\u2019s comprehensive training materials and tutorials to help developers.", "D": "Google Cloud\u2019s collaborative AI community and support forums connect developers with AI experts."}, "answer": "A", "explanation": "A. Google Cloud\u2019s pre-trained models and low-/no-code AI tools and services . Provides ready-to-use foundation models (Gemini, PaLM, Imagen, etc.) via Vertex AI. Offers low-code/no-code tools like Generative AI Studio and Agent Builder, letting teams build prototypes and apps without heavy ML coding. Best fit for a team that wants quick results with minimal AI background."}, {"id": 26, "question": "A large multinational corporation with geographically dispersed teams struggles with knowledge silos and\ninconsistent access to crucial internal information. What is a key business benefit of using Google Agentspace in\nthis scenario?", "options": {"A": "Automation of employee performance reviews using AI.", "B": "Seamless knowledge sharing and collaboration across internal systems.", "C": "Improved IT infrastructure management across offices.", "D": "Enhanced data encryption and compliance for internal communications."}, "answer": "B", "explanation": "B. Seamless knowledge sharing and collaboration across internal systems. Google Agentspace is a platform for building, deploying, and managing intelligent agents. These agents can be designed to access and synthesize information from various internal sources, such as documents, databases, and communication platforms, regardless of their location. This directly addresses the problem of knowledge silos by providing a unified interface for employees to find and share crucial information."}, {"id": 27, "question": "A marketing team wants to use a foundation model to create social media and advertising campaigns. They want to\ncreate written articles and images from text. They lack deep AI expertise and need a versatile solution. Which\nGoogle foundation model should they use?", "options": {"A": "Gemini", "B": "Gemma", "C": "Veo", "D": "Imagen"}, "answer": "A", "explanation": "A. Gemini \u2192 Google\u2019s multimodal foundation model (text, images, code, more). It can generate articles, marketing copy, and creative assets while being accessible through Google Cloud (Vertex AI) and Workspace. Perfect fit."}, {"id": 28, "question": "A data science team needs a centralized and organized location to store its various model versions, track their\nmetadata, and easily deploy them to the respective applications. What Google Cloud service should they use?", "options": {"A": "Cloud Storage", "B": "Verte AI Pipelines", "C": "BigQuery", "D": "Model Registry"}, "answer": "D", "explanation": "Model Registry in Google Cloud is designed to:Store and organize multiple versions of machine learning modelsTrack metadata, such as training parameters and performance metricsEnable easy deployment to applications or endpointsSupport collaboration and governance across data science teams."}, {"id": 29, "question": "What is a characteristic of Google Cloud as a generative AI company?", "options": {"A": "Google Cloud relies on proprietary, closed-source AI technologies for maximum security benefits.", "B": "Google Cloud has an AI-first focus that enables innovation, with continuous updates and broad integration across its platform.", "C": "Google Cloud ensures that all generative AI models and data are completely secured and isolated from external networks.", "D": "Google Cloud provides fully autonomous AI agents that require zero configuration or management overhead."}, "answer": "B", "explanation": "B. Google Cloud has an AI-first focus that enables innovation, with continuous updates and broad integration across its platform. Google Cloud's approach to generative AI is characterized by its AI-first focus. This means that AI is not just an add-on but a core part of its platform and services. This strategy enables rapid innovation, with Google constantly updating its models and tools to provide the latest capabilities to its customers. The company's models, such as Gemini, are deeply integrated across its cloud offerings, from Vertex AI for building and deploying models to Google Workspace for everyday productivity. This provides businesses with a comprehensive and flexible ecosystem for developing and scaling their own AI solutions."}, {"id": 30, "question": "What will Google Cloud\u2019s Agent Assist help a company achieve?", "options": {"A": "The ability to analyze conversational data to identify customer sentiment, common topics of discussion, and insights into agent performance and customer experience.", "B": "The ability to provide real-time assistance and recommended responses to live customer service agents during their interactions.", "C": "The infrastructure to provide an enterprise-grade contact center solution with omnichannel support, routing, and integration with CRM systems.", "D": "The ability to build and deploy deterministic and generative chatbot agents for automated customer support."}, "answer": "B", "explanation": "B. The ability to provide real-time assistance and recommended responses to live customer service agents during their interactions. Agent Assist (part of Google Cloud Contact Center AI) is designed to augment human agents by: Listening to live conversations (voice or chat). Providing real-time suggested replies, knowledge articles, and next-best actions. Reducing agent workload and improving response accuracy during customer interactions."}, {"id": 31, "question": "A company wants a generative AI platform that provides the infrastructure, tools, and pre-trained models needed\nto build, deploy, and manage its generative AI solutions. Which Google Cloud offering should the company use?", "options": {"A": "BigQuery", "B": "Google Kubernetes Engine (GKE)", "C": "Google Cloud Storage", "D": "Vertex AI"}, "answer": "D", "explanation": "D. Vertex AI Purpose-built for generative AI and ML. Provides infrastructure, pre-trained models, fine-tuning, deployment, monitoring, and MLOps in one place."}, {"id": 32, "question": "A company is exploring Google Agentspace to improve how its employees search for information on their\nenterprise systems and automate certain tasks. What is the key business advantage of using Agentspace?", "options": {"A": "Enhanced real-time communication and collaboration among team members.", "B": "More granular control over support team access and permissions for sensitive data.", "C": "Improved productivity and data interaction using AI assistants and advanced document analysis.", "D": "Greater interoperability with legacy software systems and databases."}, "answer": "C", "explanation": "C. Improved productivity and data interaction using AI assistants and advanced document analysis. Google Agentspace is designed to: Provide employees with AI assistants that can retrieve and summarize information from across enterprise systems. Enable natural language search instead of keyword lookups. Automate routine tasks and help analyze documents for insights."}, {"id": 33, "question": "An organization wants granular control over who can use and see their generative AI models and related resources\non Google Cloud. Which Google Cloud security offering is specifically for this purpose?", "options": {"A": "Workload monitoring tools.", "B": "Secure-by-design infrastructure.", "C": "Identity and Access Management.", "D": "Security Command Center."}, "answer": "C", "explanation": "C. Identity and Access Management (IAM), as its specific purpose is to provide fine-grained access control by defining who (identity) has what permissions (role) for specific Google Cloud resources, including AI models. The other options are incorrect because they serve different security functions: workload monitoring is for observing system behavior, secure-by-design infrastructure is the foundational security layer, and Security Command Center is for high-level threat detection and risk management, not for setting individual permissions."}, {"id": 34, "question": "A large ecommerce company with a substantial product catalog and many support documents has customers\nstruggling to find information on their website. This leads to high support costs and poor user experience. The\ncompany wants a Google Cloud solution to improve website search and reduce support costs while improving\ncustomer satisfaction. What Google Cloud product should the company use?", "options": {"A": "Google Shopping", "B": "Google Search", "C": "Vertex AI Search", "D": "Vertex AI Platform"}, "answer": "C", "explanation": "Vertex AI Search is designed to:Index large volumes of content like product catalogs and support documentsEnable natural language search, not just keyword matchingHelp customers quickly find relevant information, improving user experienceReduce support costs by deflecting queries that would otherwise go to live agentsThe other options incorrect in the current context of the question because:-Google Shopping: Focuses on retail product listings, not internal search.Google Search: Public web search, not customizable for a company\u2019s own content.Vertex AI Platform: Used for building and deploying ML models, not search-specific."}, {"id": 35, "question": "A company wants to adopt generative AI and is concerned about vendor lock-in. They want to maintain flexibility in\ntheir technology stack. What Google Cloud strength would ease their concerns?", "options": {"A": "Google Cloud\u2019s strict adherence to proprietary technologies ensures the highest level of security and performance.", "B": "Google Cloud\u2019s AI solutions are pre-packaged for easy deployment, eliminating the need for customization and integration efforts.", "C": "Google Cloud\u2019s AI solutions have an open approach that supports customer choice across offerings.", "D": "Google Cloud\u2019s focus on automation aims to replace human jobs with AI systems, potentially leading to significant workforce reductions."}, "answer": "C", "explanation": "C. Google Cloud\u2019s AI solutions have an open approach that supports customer choice across offerings. The company is worried about vendor lock-in and wants flexibility. Google Cloud\u2019s open approach addresses this directly: Supports open-source models (e.g., Gemma) in addition to proprietary ones (e.g., Gemini). Provides multi-cloud and hybrid options (Anthos, Kubernetes, Vertex AI integrations). Allows customers to bring their own models or use partner models from Model Garden. Emphasizes interoperability and customer choice instead of locking customers into proprietary tools only."}, {"id": 36, "question": "A company\u2019s sales team spends a significant amount of time researching potential leads and manually entering\ndata into their customer relationship management (CRM) tool. They want to improve the team\u2019s efficiency and\nenable them to focus on building relationships and closing deals. What should the organization do?", "options": {"A": "Develop a custom AI solution using Google Cloud\u2019s AutoML Natural Language to analyze lead communications and automatically update the CRM.", "B": "Implement Google Cloud\u2019s Contact Center AI to qualify leads and route them to the appropriate sales representatives.", "C": "Implement Google Agentspace \"unified enterprise search\" including a CRM agent to automate lead research and data entry.", "D": "Integrate the CRM with a popular sales intelligence platform to automatically enrich lead profiles with valuable data."}, "answer": "C", "explanation": "C. Implement Google Agentspace \"unified enterprise search\" including a CRM agent to automate lead research and data entry . Google Agentspace unified enterprise search + CRM agent \u2192 Provides an AI- powered workspace where agents can query multiple data sources (emails, docs, CRM, external sources) and automate repetitive tasks like research and entry. This directly boosts efficiency."}, {"id": 37, "question": "A logistics company wants to use a generative AI (gen AI) agent to automatically check real-time inventory levels\nacross its warehouses and adjust delivery schedules. The gen AI agent needs access to internal inventory data.\nThey want the most cost-effective solution. What should the organization do?", "options": {"A": "Build a custom API instead of using the gen AI agent.", "B": "Use pre-built gen AI chatbots for inventory questions.", "C": "Use Vertex AI Studio to fine-tune a model with sample inventory data.", "D": "Use Google Cloud databases and Vertex AI for the agent to get live data."}, "answer": "D", "explanation": "D. Use Google Cloud databases and Vertex AI for the agent to get live data. Store and manage real-time inventory in Google Cloud databases (e.g., BigQuery, Firestore, AlloyDB). Build the gen AI agent in Vertex AI, connecting it to these databases for up-to-date insights and automated actions. This ensures cost-effectiveness (no over-engineering with retraining) while delivering exactly what\u2019s needed."}, {"id": 38, "question": "An organization needs an AI tool to analyze and summarize lengthy customer feedback text transcripts. You need\nto choose a Google foundation model with a large context window. What foundation model should the organization\nchoose?", "options": {"A": "Gemini", "B": "CodeGemma", "C": "Imagen", "D": "Chirp"}, "answer": "A", "explanation": "A. Gemini Google\u2019s multimodal LLM. Strong at text analysis and summarization. Designed with large context windows, making it the right fit for long transcripts."}, {"id": 39, "question": "A large e-commerce company with a vast and frequently updated product catalog finds that customers struggle to\nfind products on their website, and support agents speed too much time finding detailed product information. The\ncompany wants to improve search accuracy and efficiency for both customers and support. What Google Cloud\nsolution should they use?", "options": {"A": "Vertex AI Conversation", "B": "Vertex AI Natural Language API", "C": "Pre-built RAG with VERTEX AI Search", "D": "Vertex AI Model Garden"}, "answer": "C", "explanation": "C. Pre-built RAG with Vertex AI Search Retrieval-Augmented Generation (RAG) combines semantic search with LLMs. Vertex AI Search handles indexing and retrieving product info. Ensures both customers and support agents get accurate, up-to-date answers. Perfect fit for product catalogs that are frequently updated."}, {"id": 40, "question": "An organization wants to quickly experiment with different Gemini models and parameters for content creation\nwithout a complex setup. What service should the organization use for this initial exploration?", "options": {"A": "Vertex AI Studio", "B": "Vertex AI Prediction", "C": "Google AI Studio", "D": "Gemini for Google Workspace"}, "answer": "C", "explanation": ""}, {"id": 41, "question": "An organization wants to understand trends in customer interactions, identify common issues, gauge customer\nsentiment, and improve the overall customer experience across both their automated chatbot interactions and live\nagent support. They need a tool that can analyze their existing conversational data to gain actionable business\nintelligence. What component of Google\u2019s Customer Engagement Suite best addresses this need?", "options": {"A": "Agent Assist", "B": "Google Cloud Contact Center as a Service", "C": "Conversational Agents", "D": "Conversational Insights"}, "answer": "D", "explanation": ""}, {"id": 42, "question": "What is a key advantage of using Google\u2019s custom-designed TPUs?", "options": {"A": "TPUs increase the storage capacity and data retrieval speeds within Google Cloud data centers.", "B": "TPUs are lightweight processors intended for deployment on edge devices.", "C": "TPUs are specialized AI processors that excel at parallel processing for machine learning workloads.", "D": "TPUs are primarily designed to improve the general processing speed of virtual machines in the cloud."}, "answer": "C", "explanation": ""}];
+
+let questions = [], currentIdx = 0, answers = {};
+let timerInterval = null, timerSeconds = 0;
+let timerMode = 'total', perQSeconds = 60;
+let quizStartTime = null, hintsEnabled = true, autoAdvance = false;
+let hintVisible = false, lastSettings = null;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function fmtTime(s) {
+  if (s < 0) s = 0;
+  return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+
+function onTimerModeChange() {
+  const mode = document.getElementById('timer-mode').value;
+  const field = document.getElementById('timer-value-field');
+  if (mode === 'none') { field.style.display = 'none'; return; }
+  field.style.display = '';
+  if (mode === 'total') {
+    document.getElementById('timer-label').textContent = 'Total Time (minutes)';
+    document.getElementById('timer-hint').textContent = 'Recommended: ~1 min per question';
+    document.getElementById('timer-value').value = 45;
+  } else {
+    document.getElementById('timer-label').textContent = 'Time per Question (seconds)';
+    document.getElementById('timer-hint').textContent = 'Recommended: 60 seconds per question';
+    document.getElementById('timer-value').value = 60;
+  }
+}
+
+function startQuiz() {
+  const numQ = Math.min(42, Math.max(1, parseInt(document.getElementById('num-questions').value) || 42));
+  const shuffleQ = document.getElementById('toggle-shuffle-q').checked;
+  const shuffleOpts = document.getElementById('toggle-shuffle-opts').checked;
+  hintsEnabled = document.getElementById('toggle-hints').checked;
+  autoAdvance = document.getElementById('toggle-auto-advance').checked;
+  timerMode = document.getElementById('timer-mode').value;
+
+  lastSettings = { numQ, shuffleQ, shuffleOpts };
+
+  let pool = shuffleQ ? shuffle(RAW_DATA) : [...RAW_DATA];
+  pool = pool.slice(0, numQ);
+
+  questions = pool.map(q => {
+    const optEntries = Object.entries(q.options);
+    const shuffled = shuffleOpts ? shuffle(optEntries) : optEntries;
+    return { ...q, shuffledOpts: shuffled };
+  });
+
+  answers = {};
+  currentIdx = 0;
+  quizStartTime = Date.now();
+
+  clearInterval(timerInterval);
+  if (timerMode === 'total') {
+    timerSeconds = (parseInt(document.getElementById('timer-value').value) || 45) * 60;
+    startTotalTimer();
+  } else if (timerMode === 'per') {
+    perQSeconds = parseInt(document.getElementById('timer-value').value) || 60;
+    document.getElementById('timer-box').style.display = '';
+  } else {
+    document.getElementById('timer-box').style.display = 'none';
+  }
+
+  document.getElementById('hint-toggle-btn').style.display = hintsEnabled ? '' : 'none';
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  document.getElementById('result-screen').style.display = 'none';
+  renderQuestion();
+}
+
+function startTotalTimer() {
+  document.getElementById('timer-box').style.display = '';
+  updateTimerDisplay(timerSeconds);
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    updateTimerDisplay(timerSeconds);
+    if (timerSeconds <= 0) {
+      clearInterval(timerInterval);
+      document.getElementById('timeout-overlay').classList.add('show');
+    }
+  }, 1000);
+}
+
+function startPerQTimer() {
+  clearInterval(timerInterval);
+  let secs = perQSeconds;
+  updateTimerDisplay(secs);
+  timerInterval = setInterval(() => {
+    secs--;
+    updateTimerDisplay(secs);
+    if (secs <= 0) {
+      clearInterval(timerInterval);
+      if (!answers[currentIdx]) {
+        const q = questions[currentIdx];
+        answers[currentIdx] = { selected: null, correct: q.answer, shuffledOpts: q.shuffledOpts };
+        revealAnswer(null);
+      }
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay(secs) {
+  document.getElementById('timer-display').textContent = fmtTime(secs);
+  document.getElementById('timer-box').className = 'timer-box' + (secs <= 10 ? ' warning' : '');
+}
+
+function renderQuestion() {
+  const q = questions[currentIdx];
+  const total = questions.length;
+
+  document.getElementById('q-counter').textContent = 'Question ' + (currentIdx + 1) + ' / ' + total;
+  document.getElementById('q-number-label').textContent = 'Question ' + (currentIdx + 1) + ' of ' + total;
+  document.getElementById('q-text').textContent = q.question;
+  document.getElementById('progress-bar').style.width = (currentIdx / total * 100) + '%';
+
+  updateScore();
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.shuffledOpts.forEach(function(entry) {
+    const letter = entry[0], text = entry[1];
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.dataset.letter = letter;
+    const label = document.createElement('span');
+    label.className = 'opt-label';
+    label.textContent = letter;
+    const optText = document.createElement('span');
+    optText.className = 'opt-text';
+    optText.textContent = text;
+    btn.appendChild(label);
+    btn.appendChild(optText);
+    btn.addEventListener('click', function() { selectAnswer(letter); });
+    grid.appendChild(btn);
+  });
+
+  hintVisible = false;
+  document.getElementById('hint-panel').classList.remove('show');
+  document.getElementById('hint-text').textContent = q.explanation || 'No explanation available.';
+  document.getElementById('hint-toggle-btn').textContent = '\uD83D\uDCA1 Show Hint';
+  document.getElementById('next-btn').style.display = 'none';
+
+  if (timerMode === 'per') startPerQTimer();
+
+  if (answers[currentIdx]) revealAnswer(answers[currentIdx].selected, true);
+}
+
+function updateScore() {
+  const correct = Object.values(answers).filter(function(a){ return a.selected && a.selected === a.correct; }).length;
+  const attempted = Object.values(answers).filter(function(a){ return a.selected !== null && a.selected !== undefined; }).length;
+  document.getElementById('q-score').textContent = 'Score: ' + correct + ' / ' + attempted;
+}
+
+function selectAnswer(letter) {
+  if (answers[currentIdx]) return;
+  clearInterval(timerInterval);
+  const q = questions[currentIdx];
+  answers[currentIdx] = { selected: letter, correct: q.answer, shuffledOpts: q.shuffledOpts };
+  revealAnswer(letter);
+  if (autoAdvance) setTimeout(nextQuestion, 1500);
+}
+
+function revealAnswer(selected, restore) {
+  const q = questions[currentIdx];
+  const correctLetter = q.answer;
+  document.querySelectorAll('.option-btn').forEach(function(btn) {
+    btn.disabled = true;
+    const l = btn.dataset.letter;
+    if (l === correctLetter) btn.classList.add('correct');
+    else if (selected && l === selected && selected !== correctLetter) btn.classList.add('wrong');
+  });
+  document.getElementById('next-btn').style.display = '';
+  if (hintsEnabled && !hintVisible && !restore) toggleHint();
+  updateScore();
+}
+
+function toggleHint() {
+  hintVisible = !hintVisible;
+  document.getElementById('hint-panel').classList.toggle('show', hintVisible);
+  document.getElementById('hint-toggle-btn').textContent = hintVisible ? '\uD83D\uDCA1 Hide Hint' : '\uD83D\uDCA1 Show Hint';
+}
+
+function skipQuestion() {
+  if (answers[currentIdx]) { nextQuestion(); return; }
+  clearInterval(timerInterval);
+  const q = questions[currentIdx];
+  answers[currentIdx] = { selected: null, correct: q.answer, shuffledOpts: q.shuffledOpts };
+  nextQuestion();
+}
+
+function nextQuestion() {
+  clearInterval(timerInterval);
+  currentIdx++;
+  if (currentIdx >= questions.length) finishQuiz();
+  else renderQuestion();
+}
+
+function confirmEndQuiz() {
+  if (confirm('End the quiz now and see your results?')) finishQuiz();
+}
+
+function finishQuiz() {
+  clearInterval(timerInterval);
+  document.getElementById('timeout-overlay').classList.remove('show');
+  document.getElementById('quiz-screen').style.display = 'none';
+  for (let i = 0; i < questions.length; i++) {
+    if (!answers[i]) answers[i] = { selected: null, correct: questions[i].answer, shuffledOpts: questions[i].shuffledOpts };
+  }
+  buildResults();
+  document.getElementById('result-screen').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function buildResults() {
+  const total = questions.length;
+  const vals = Object.values(answers);
+  const correct = vals.filter(function(a){ return a.selected && a.selected === a.correct; }).length;
+  const wrong = vals.filter(function(a){ return a.selected && a.selected !== a.correct; }).length;
+  const skipped = vals.filter(function(a){ return !a.selected; }).length;
+  const pct = Math.round(correct / total * 100);
+  const elapsed = Math.round((Date.now() - quizStartTime) / 1000);
+
+  document.getElementById('result-score-big').textContent = correct + ' / ' + total;
+  document.getElementById('result-pct').textContent = pct + '% Correct';
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('stat-skipped').textContent = skipped;
+  document.getElementById('stat-time').textContent = fmtTime(elapsed);
+
+  buildReviewList('all');
+}
+
+function buildReviewList(filter) {
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+  questions.forEach(function(q, idx) {
+    const ans = answers[idx];
+    if (!ans) return;
+    const isCorrect = ans.selected && ans.selected === ans.correct;
+    const isSkipped = !ans.selected;
+    const isWrong = ans.selected && ans.selected !== ans.correct;
+    if (filter === 'correct' && !isCorrect) return;
+    if (filter === 'wrong' && !isWrong) return;
+    if (filter === 'skipped' && !isSkipped) return;
+
+    const status = isCorrect ? 'correct' : (isSkipped ? 'skipped' : 'wrong');
+    const icon = isCorrect ? '\u2713' : (isSkipped ? '\u2014' : '\u2717');
+    const qPreview = q.question.length > 90 ? q.question.substring(0, 90) + '\u2026' : q.question;
+
+    const optsHtml = ans.shuffledOpts.map(function(entry) {
+      const letter = entry[0], text = entry[1];
+      let cls = '';
+      if (letter === ans.correct) cls = 'correct';
+      else if (letter === ans.selected) cls = 'wrong';
+      const marker = (letter === ans.correct ? ' \u2713' : '') + (letter === ans.selected && letter !== ans.correct ? ' \u2717' : '');
+      return '<div class="review-opt ' + cls + '"><span class="rl">' + letter + '.</span><span>' + escHtml(text) + marker + '</span></div>';
+    }).join('');
+
+    const yourAnswer = ans.selected
+      ? 'Your answer: <strong>' + ans.selected + '</strong> &mdash; ' + (isCorrect ? '<span style="color:var(--success)">Correct!</span>' : '<span style="color:var(--danger)">Wrong</span> (Correct: <strong>' + ans.correct + '</strong>)')
+      : '<span style="color:var(--warning)">Skipped &mdash; Correct answer: <strong>' + ans.correct + '</strong></span>';
+
+    const item = document.createElement('div');
+    item.className = 'review-item';
+    item.innerHTML =
+      '<div class="review-item-header" onclick="this.parentElement.classList.toggle(\'expanded\')">' +
+        '<div class="review-badge ' + status + '">' + icon + '</div>' +
+        '<div class="review-q-num">Q' + (idx + 1) + '</div>' +
+        '<div class="review-q-text">' + escHtml(qPreview) + '</div>' +
+        '<div class="review-chevron">\u25bc</div>' +
+      '</div>' +
+      '<div class="review-item-body">' +
+        '<p style="font-size:0.95rem;line-height:1.6;margin-bottom:10px;">' + escHtml(q.question) + '</p>' +
+        '<p style="font-size:0.88rem;margin-bottom:10px;">' + yourAnswer + '</p>' +
+        '<div class="review-opts">' + optsHtml + '</div>' +
+        '<div class="review-explanation"><strong>\uD83D\uDCA1 Explanation:</strong> ' + escHtml(q.explanation || 'No explanation available.') + '</div>' +
+      '</div>';
+    list.appendChild(item);
+  });
+
+  if (list.children.length === 0) {
+    list.innerHTML = '<p style="text-align:center;color:var(--muted);padding:30px;">No questions match this filter.</p>';
+  }
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function setFilter(btn, filter) {
+  document.querySelectorAll('.filter-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  buildReviewList(filter);
+}
+
+function restartQuiz() {
+  document.getElementById('result-screen').style.display = 'none';
+  startQuiz();
+}
+
+function goSetup() {
+  clearInterval(timerInterval);
+  document.getElementById('result-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
